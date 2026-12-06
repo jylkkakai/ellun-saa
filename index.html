@@ -59,6 +59,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .st{background:var(--card);border-radius:14px;padding:8px 12px}
 .st span{display:block;font-size:13px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st b{display:block;font-family:Fredoka,Nunito,sans-serif;font-size:21px;font-weight:600;line-height:1.2;white-space:nowrap}
+
+.stats.below{margin-top:16px;max-width:none}
+@media(min-width:600px){.stats.below{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(min-width:1000px){.stats{grid-template-columns:repeat(6,minmax(0,1fr));max-width:none}}
 .scene{position:relative;height:clamp(300px,48vh,480px);overflow:hidden}
 .scene>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -132,11 +135,11 @@ footer a{color:inherit}
     <div>
       <p class="say" id="say" data-t="wait">Hetki, tarkistan taivaan.</p>
       <div class="who"><span id="who">Ellu</span> <button type="button" class="more" id="more" data-t="more">Sano jotain muuta</button></div>
-      <div class="stats" id="stats"></div>
     </div>
   </div>
 </div>
 <div class="scene"><svg id="sc" viewBox="0 0 1600 500" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Ellu pukeutuneena sään mukaan"></svg><div id="status" role="status"></div></div>
+<div class="wrap"><div class="stats below" id="stats"></div></div>
 <div class="wrap">
   <h2 data-t="sun">Päivänvalo</h2>
   <div class="sun">
