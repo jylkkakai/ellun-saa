@@ -30,6 +30,7 @@ h1,h2,.temp,.say{font-family:Fredoka,Nunito,sans-serif;letter-spacing:-.02em;lin
 header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-block:16px}
 h1{font-size:clamp(26px,4vw,36px);font-weight:700}
 .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.menu{display:none}
 button,input,select{font:inherit;font-size:16px;color:inherit}
 .btn{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:700}
 .btn:hover{border-color:var(--acc)}
@@ -102,14 +103,15 @@ footer a{color:inherit}
 @keyframes flash{0%,88%,92%,100%{opacity:0}89%,91%,94%{opacity:1}}
 @keyframes drift{from{transform:translateX(-40px)}to{transform:translateX(40px)}}
 @media(prefers-reduced-motion:reduce){.drop,.flake,.bolt,.drift{animation:none}.bolt{opacity:1}}
-@media(max-width:600px){.now{grid-template-columns:minmax(0,1fr);gap:12px}.d{grid-template-columns:3.6em 28px 2.8em 2.4em minmax(0,1fr) 2.4em;gap:6px}.sun{grid-template-columns:auto auto;gap:12px 28px}.len{grid-column:1/-1;justify-self:start;text-align:left}}
+@media(max-width:600px){header{padding-block:10px}.menu{display:inline-flex;align-items:center;justify-content:center;width:44px;padding:0}.tools{display:none;width:100%;padding-bottom:4px}header.open .tools{display:flex}header.open .menu{background:var(--ink);color:var(--bg)}.search{flex:1 1 100%}.search input{flex:1;width:auto}#results{right:0}.now{grid-template-columns:minmax(0,1fr);gap:12px}.d{grid-template-columns:3.6em 28px 2.8em 2.4em minmax(0,1fr) 2.4em;gap:6px}.sun{grid-template-columns:auto auto;gap:12px 28px}.len{grid-column:1/-1;justify-self:start;text-align:left}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1 id="title">Ellun sää</h1>
-    <div class="tools">
+    <button class="btn menu" id="menu" type="button" aria-expanded="false" aria-controls="tools" data-ta="menu" aria-label="Asetukset"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.6"/><circle cx="10" cy="17" r="2.6"/></svg></button>
+    <div class="tools" id="tools">
       <div class="search">
         <form id="sf" role="search"><input id="q" type="text" data-tp="search" placeholder="Hae kaupunkia" aria-label="Hae kaupunkia" autocomplete="off"><button class="btn" type="submit" data-t="go">Hae</button></form>
         <ul id="results"></ul>
@@ -158,7 +160,7 @@ const $=s=>document.querySelector(s);
 const store={get(k,d){try{const v=localStorage.getItem('catwx.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('catwx.'+k,JSON.stringify(v))}catch(e){}}};
 const TX={
  en:{search:'Search a city',go:'Go',geo:'My location',loading:'Loading',wait:"Hang on, I'm checking the sky.",next:'Next 24 hours',week:'This week',src:'Weather data from',net:'Needs an internet connection.',
-  more:'Say something else',sun:'Daylight',rise:'Sunrise',set:'Sunset',daylen:'Day length',longer:n=>`Tomorrow ${n} min longer`,shorter:n=>`Tomorrow ${n} min shorter`,same:'Tomorrow about the same',polar:"Polar night: the sun doesn't rise today",midsun:"Midnight sun: the sun doesn't set today",now:'Now',today:'Today',sunny:'Sunny',feels:'Feels like',high:'High',low:'Low',wind:'Wind',hum:'Humidity',rainc:'Rain chance',finding:'Finding where you are…',checking:'Checking the sky…',fail:"Couldn't reach the weather service.",retry:'Try again',none:'No places found',sfail:'Search failed, try again',here:'Your location',scene:n=>`${n} dressed for the weather`,title:n=>`${n}'s weather`,
+  more:'Say something else',menu:'Settings',sun:'Daylight',rise:'Sunrise',set:'Sunset',daylen:'Day length',longer:n=>`Tomorrow ${n} min longer`,shorter:n=>`Tomorrow ${n} min shorter`,same:'Tomorrow about the same',polar:"Polar night: the sun doesn't rise today",midsun:"Midnight sun: the sun doesn't set today",now:'Now',today:'Today',sunny:'Sunny',feels:'Feels like',high:'High',low:'Low',wind:'Wind',hum:'Humidity',rainc:'Rain chance',finding:'Finding where you are…',checking:'Checking the sky…',fail:"Couldn't reach the weather service.",retry:'Try again',none:'No places found',sfail:'Search failed, try again',here:'Your location',scene:n=>`${n} dressed for the weather`,title:n=>`${n}'s weather`,
   L:{clear:'Clear',partly:'Partly cloudy',cloudy:'Cloudy',fog:'Foggy',drizzle:'Drizzle',rain:'Rain',snow:'Snow',thunder:'Thunderstorm'},
   W:{thunder:["Thunder! I'm under the bed. Stay in if you can, and take an umbrella if you can't.","That noise is NOT okay. I'll be behind the sofa until it stops.","Thunderstorm. Stay away from the windows, and don't make me go anywhere.","Boom. I'm not scared, I'm just sitting very flat on purpose.","Stay in, close the windows, and save me a warm spot under the blanket."],
    rain:["It's raining. I'm not going out there. If you are, take the umbrella.","Wet outside. I'll watch the drops from the windowsill, thank you.","Rain again. Boots and an umbrella for you, a blanket for me.","I checked the door. Still raining. I'll check again in five minutes.","Puddle weather. Dry me off if I decide to go out anyway."],
@@ -177,7 +179,7 @@ const TX={
    windy:[" Windy too, so hold on to your hat."," And it's windy. My whiskers are all over the place."," Strong wind as well. Don't let the door slam on my tail."],
    later:[t=>` Rain looks likely around ${t}, so take an umbrella.`,t=>` It may rain from about ${t}. Umbrella in the bag.`,t=>` Rain is on its way around ${t}. Get home before it, like me.`]}},
  fi:{search:'Hae kaupunkia',go:'Hae',geo:'Oma sijainti',loading:'Ladataan',wait:'Hetki, tarkistan taivaan.',next:'Seuraavat 24 tuntia',week:'Tämä viikko',src:'Säätiedot:',net:'Tarvitsee internetyhteyden.',
-  more:'Sano jotain muuta',sun:'Päivänvalo',rise:'Aurinko nousee',set:'Aurinko laskee',daylen:'Päivän pituus',longer:n=>`Huomenna ${n} min pidempi`,shorter:n=>`Huomenna ${n} min lyhyempi`,same:'Huomenna suunnilleen yhtä pitkä',polar:'Kaamos: aurinko ei nouse tänään',midsun:'Yötön yö: aurinko ei laske tänään',now:'Nyt',today:'Tänään',sunny:'Aurinkoista',feels:'Tuntuu kuin',high:'Ylin',low:'Alin',wind:'Tuuli',hum:'Kosteus',rainc:'Sateen todennäköisyys',finding:'Etsitään sijaintiasi…',checking:'Tarkistetaan taivasta…',fail:'Säätietoja ei saatu haettua.',retry:'Yritä uudelleen',none:'Paikkoja ei löytynyt',sfail:'Haku epäonnistui, yritä uudelleen',here:'Oma sijainti',scene:n=>`${n} pukeutuneena sään mukaan`,title:n=>`${n}${/[aeiouyäö]$/i.test(n)?'n':'in'} sää`,
+  more:'Sano jotain muuta',menu:'Asetukset',sun:'Päivänvalo',rise:'Aurinko nousee',set:'Aurinko laskee',daylen:'Päivän pituus',longer:n=>`Huomenna ${n} min pidempi`,shorter:n=>`Huomenna ${n} min lyhyempi`,same:'Huomenna suunnilleen yhtä pitkä',polar:'Kaamos: aurinko ei nouse tänään',midsun:'Yötön yö: aurinko ei laske tänään',now:'Nyt',today:'Tänään',sunny:'Aurinkoista',feels:'Tuntuu kuin',high:'Ylin',low:'Alin',wind:'Tuuli',hum:'Kosteus',rainc:'Sateen todennäköisyys',finding:'Etsitään sijaintiasi…',checking:'Tarkistetaan taivasta…',fail:'Säätietoja ei saatu haettua.',retry:'Yritä uudelleen',none:'Paikkoja ei löytynyt',sfail:'Haku epäonnistui, yritä uudelleen',here:'Oma sijainti',scene:n=>`${n} pukeutuneena sään mukaan`,title:n=>`${n}${/[aeiouyäö]$/i.test(n)?'n':'in'} sää`,
   L:{clear:'Selkeää',partly:'Puolipilvistä',cloudy:'Pilvistä',fog:'Sumua',drizzle:'Tihkusadetta',rain:'Sadetta',snow:'Lumisadetta',thunder:'Ukkosta'},
   W:{thunder:['Ukkostaa! Olen sängyn alla. Pysy sisällä, jos voit, ja ota sateenvarjo, jos et voi.','Tuo jyrinä EI ole ok. Olen sohvan takana, kunnes se loppuu.','Ukkosmyrsky. Pysy kaukana ikkunoista, äläkä vie minua mihinkään.','Pum. En minä pelkää, istun vain tosi matalana ihan tahallani.','Pysy sisällä, sulje ikkunat ja säästä minulle lämmin kolo peiton alta.'],
    rain:['Sataa. Minä en lähde ulos. Jos sinä lähdet, ota sateenvarjo.','Ulkona on märkää. Katselen pisaroita ikkunalaudalta, kiitos.','Taas sataa. Sinulle kumpparit ja sateenvarjo, minulle viltti.','Kävin katsomassa ovelta. Sataa yhä. Katson uudestaan viiden minuutin päästä.','Lätäkkösää. Kuivaa minut, jos päätän sittenkin mennä ulos.'],
@@ -317,6 +319,7 @@ function words(kind,day,t,wind,later){
 function applyLang(){
   document.documentElement.lang=lang;
   document.querySelectorAll('[data-t]').forEach(e=>{e.textContent=tx()[e.dataset.t]});
+  document.querySelectorAll('[data-ta]').forEach(e=>e.setAttribute('aria-label',tx()[e.dataset.ta]));
   document.querySelectorAll('[data-tp]').forEach(e=>{e.placeholder=tx()[e.dataset.tp];e.setAttribute('aria-label',tx()[e.dataset.tp])});
   $('#lFI').setAttribute('aria-pressed',lang==='fi');$('#lEN').setAttribute('aria-pressed',lang==='en');
 }
@@ -388,12 +391,14 @@ async function load(){
 $('#sf').addEventListener('submit',async e=>{e.preventDefault();const q=$('#q').value.trim();if(!q)return;const ul=$('#results');
   try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=${lang}&format=json`);const j=await r.json();const list=j.results||[];
     ul.innerHTML=list.length?list.map((p,i)=>`<li><button type="button" data-i="${i}">${esc(p.name)} <small>${esc([p.admin1,p.country].filter(Boolean).join(', '))}</small></button></li>`).join(''):`<li><button type="button" disabled>${tx().none}</button></li>`;
-    ul.onclick=ev=>{const b=ev.target.closest('button[data-i]');if(!b)return;const p=list[+b.dataset.i];place={name:p.name,country:p.country||'',lat:p.latitude,lon:p.longitude};store.set('place',place);ul.innerHTML='';$('#q').value='';load()};
+    ul.onclick=ev=>{const b=ev.target.closest('button[data-i]');if(!b)return;const p=list[+b.dataset.i];place={name:p.name,country:p.country||'',lat:p.latitude,lon:p.longitude};store.set('place',place);ul.innerHTML='';$('#q').value='';closeMenu();load()};
   }catch(err){ul.innerHTML=`<li><button type="button" disabled>${tx().sfail}</button></li>`}
 });
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('#results').innerHTML=''});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#results').innerHTML=''});
-$('#geo').onclick=()=>{place=null;load()};
+const closeMenu=()=>{$('header').classList.remove('open');$('#menu').setAttribute('aria-expanded','false')};
+$('#menu').onclick=()=>{const o=$('header').classList.toggle('open');$('#menu').setAttribute('aria-expanded',o);if(o&&!matchMedia('(pointer:coarse)').matches)$('#q').focus()};
+$('#geo').onclick=()=>{place=null;closeMenu();load()};
 $('#uC').onclick=()=>{unit='C';store.set('unit',unit);render()};
 $('#lFI').onclick=()=>{lang='fi';store.set('lang',lang);applyLang();render()};
 $('#lEN').onclick=()=>{lang='en';store.set('lang',lang);applyLang();render()};
