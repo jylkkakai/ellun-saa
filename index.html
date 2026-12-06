@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ellun sää</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#10131c">
+<meta name="apple-mobile-web-app-title" content="Ellun sää">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, warm and playful
+   IDEA a picture-book page: your cat, dressed for today's weather, is the forecast
+   PICTURE full-width outdoor scene whose sky, ground and weather follow the live data, the cat centre stage with umbrella, scarf, hat or shades
+   COLOUR the sky leads; page white or deep night, navy ink, coral accent
+   TYPE Fredoka for figures and headings + Nunito for text
+   LAYOUT bar, temperature with the cat's words, scene full-bleed, hourly strip, then week and cat settings side by side (stacked on phones) */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131c);--ink:light-dark(#1b1e2b,#eef0f6);--mut:light-dark(#555a6c,#a8aec0);--line:light-dark(#e3e6ee,#283044);--card:light-dark(#f3f5fa,#181d2a);--acc:#ff6b4a;--rain:light-dark(#1f6fcf,#7ab8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.temp,.say{font-family:Fredoka,Nunito,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding-block:16px}
+h1{font-size:clamp(26px,4vw,36px);font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+.btn{min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:700}
+.btn:hover{border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden}
+.seg button{min-height:44px;min-width:48px;border:0;background:transparent;cursor:pointer;font-weight:800}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.search{position:relative}
+.search form{display:flex;gap:6px}
+.search input{height:44px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);padding:0 16px;width:min(220px,52vw)}
+#results{position:absolute;z-index:5;top:50px;left:0;min-width:min(300px,90vw);background:var(--bg);border:1.5px solid var(--line);border-radius:16px;padding:6px;list-style:none;margin:0;box-shadow:0 10px 30px rgb(0 0 0/.14)}
+#results:empty{display:none}
+#results button{width:100%;text-align:left;min-height:44px;border:0;background:none;border-radius:10px;padding:6px 10px;cursor:pointer}
+#results button:hover{background:var(--card)}
+#results small{color:var(--mut)}
+.now{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 36px;align-items:center;padding-block:4px 20px}
+.temp{font-size:clamp(68px,11vw,112px);font-weight:600;white-space:nowrap}
+.cond{font-size:20px;font-weight:800;margin-top:6px}
+.place{color:var(--mut);font-weight:700}
+.say{font-size:clamp(21px,2.5vw,28px);font-weight:500;line-height:1.25;max-width:36ch;text-wrap:balance}
+.who{color:var(--mut);font-weight:700;margin-top:4px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.more{min-height:44px;padding:0 4px;border:0;background:none;color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer}
+.more:hover{color:var(--acc)}
+.scene{cursor:pointer}
+.stats{display:flex;flex-wrap:wrap;gap:4px 20px;color:var(--mut);margin-top:12px}
+.stats span{white-space:nowrap}
+.stats b{color:var(--ink)}
+.scene{position:relative;height:clamp(300px,48vh,480px);overflow:hidden}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+#status{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:rgb(16 19 28/.82);color:#fff;padding:8px 16px;border-radius:999px;font-weight:700;display:flex;gap:10px;align-items:center;max-width:calc(100% - 32px)}
+#status:empty{display:none}
+#status button{min-height:36px;border:0;border-radius:999px;padding:0 14px;background:var(--acc);color:#fff;font-weight:800;cursor:pointer}
+h2{font-size:24px;font-weight:600;margin:32px 0 12px}
+.sun{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:12px 40px;align-items:end}
+.sun .lab{color:var(--mut);font-weight:700;font-size:14px}
+.big2{font-family:Fredoka,sans-serif;font-size:clamp(30px,4vw,42px);font-weight:600;line-height:1.05;white-space:nowrap}
+.len{justify-self:end;text-align:right;color:var(--mut)}
+.len b{color:var(--ink)}
+.dl{position:relative;height:28px;border-radius:14px;background:light-dark(#1d2742,#0a1022);overflow:hidden}
+.dlw{position:relative;margin-top:46px}
+.dl i.veil{background:rgb(10 16 34/.62)}
+.dl i{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#f39c5a,#ffd86b 50%,#f39c5a)}
+.nowm{position:absolute;top:-36px;bottom:0;width:0}
+.nowm i{position:absolute;left:0;top:32px;width:36px;height:36px;transform:translateX(-50%)}
+.nowm i svg{display:block;width:100%;height:100%}
+.nowm span{position:absolute;top:0;left:0;transform:translateX(-50%);background:#ffc21a;color:#1b1e2b;font-weight:800;font-size:13px;line-height:24px;padding:0 10px;border-radius:999px;white-space:nowrap}
+.nowm.night span{background:#e9e5c8}
+.ticks{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:8px}
+.hours{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.h{flex:none;width:74px;scroll-snap-align:start;text-align:center;background:var(--card);border-radius:18px;padding:10px 4px}
+.h .t{font-size:14px;color:var(--mut);font-weight:800}
+.h .v{font-family:Fredoka,sans-serif;font-size:21px;font-weight:600}
+.h .p{font-size:13px;color:var(--rain);font-weight:800;min-height:1.4em}
+.cols{padding-bottom:40px}
+.d{display:grid;grid-template-columns:4.6em 32px 3.2em 2.6em minmax(0,1fr) 2.6em;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.d .n{font-weight:800}
+.d .p{color:var(--rain);font-weight:800;font-size:14px;white-space:nowrap}
+.d .lo{color:var(--mut);text-align:right;white-space:nowrap}
+.d .hi{font-weight:800;white-space:nowrap}
+.bar{position:relative;height:10px;background:var(--card);border-radius:99px}
+.bar i{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,#4fb8d8,#ffc23a,#ff6b4a)}
+footer{border-top:1px solid var(--line);padding-block:18px;color:var(--mut);font-size:14px}
+footer a{color:inherit}
+.drop{animation:fall linear infinite}
+.flake{animation:snow linear infinite}
+.bolt{animation:flash 6s infinite;opacity:0}
+.drift{animation:drift 40s ease-in-out infinite alternate}
+@keyframes fall{from{transform:translate(30px,-520px)}to{transform:translate(0,0)}}
+@keyframes snow{from{transform:translate(-20px,-520px)}to{transform:translate(20px,0)}}
+@keyframes flash{0%,88%,92%,100%{opacity:0}89%,91%,94%{opacity:1}}
+@keyframes drift{from{transform:translateX(-40px)}to{transform:translateX(40px)}}
+@media(prefers-reduced-motion:reduce){.drop,.flake,.bolt,.drift{animation:none}.bolt{opacity:1}}
+@media(max-width:600px){.now{grid-template-columns:minmax(0,1fr);gap:12px}.d{grid-template-columns:3.6em 28px 2.8em 2.4em minmax(0,1fr) 2.4em;gap:6px}.sun{grid-template-columns:auto auto;gap:12px 28px}.len{grid-column:1/-1;justify-self:start;text-align:left}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title">Ellun sää</h1>
+    <div class="tools">
+      <div class="search">
+        <form id="sf" role="search"><input id="q" type="text" data-tp="search" placeholder="Hae kaupunkia" aria-label="Hae kaupunkia" autocomplete="off"><button class="btn" type="submit" data-t="go">Hae</button></form>
+        <ul id="results"></ul>
+      </div>
+      <button class="btn" id="geo" type="button" data-t="geo">Oma sijainti</button>
+      <div class="seg" role="group" aria-label="Kieli"><button type="button" id="lFI" lang="fi">FI</button><button type="button" id="lEN" lang="en">EN</button></div>
+      <div class="seg" role="group" aria-label="°C / °F"><button type="button" id="uC">°C</button><button type="button" id="uF">°F</button></div>
+    </div>
+  </header>
+  <div class="now">
+    <div>
+      <div class="temp" id="temp">--°</div>
+      <div class="cond" id="cond" data-t="loading">Ladataan</div>
+      <div class="place" id="place"></div>
+    </div>
+    <div>
+      <p class="say" id="say" data-t="wait">Hetki, tarkistan taivaan.</p>
+      <div class="who"><span id="who">Ellu</span> <button type="button" class="more" id="more" data-t="more">Sano jotain muuta</button></div>
+      <div class="stats" id="stats"></div>
+    </div>
+  </div>
+</div>
+<div class="scene"><svg id="sc" viewBox="0 0 1600 500" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Ellu pukeutuneena sään mukaan"></svg><div id="status" role="status"></div></div>
+<div class="wrap">
+  <h2 data-t="sun">Päivänvalo</h2>
+  <div class="sun">
+    <div><div class="lab" data-t="rise">Aurinko nousee</div><div class="big2" id="rise">–</div></div>
+    <div><div class="lab" data-t="set">Aurinko laskee</div><div class="big2" id="set">–</div></div>
+    <div class="len" id="len"></div>
+  </div>
+  <div class="dlw"><div class="dl" id="dl" aria-hidden="true"></div><div class="nowm" id="nowm"><span id="nowt"></span><i id="nowi" aria-hidden="true"></i></div></div>
+  <div class="ticks" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+  <h2 data-t="next">Seuraavat 24 tuntia</h2>
+  <div class="hours" id="hours"></div>
+  <div class="cols">
+    <section>
+      <h2 data-t="week">Tämä viikko</h2>
+      <div id="days"></div>
+    </section>
+  </div>
+</div>
+<footer><div class="wrap"><span data-t="src">Säätiedot:</span> <a href="https://open-meteo.com/">Open-Meteo.com</a>. <span data-t="net">Tarvitsee internetyhteyden.</span></div></footer>
+<script>
+{
+const $=s=>document.querySelector(s);
+const store={get(k,d){try{const v=localStorage.getItem('catwx.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('catwx.'+k,JSON.stringify(v))}catch(e){}}};
+const TX={
+ en:{search:'Search a city',go:'Go',geo:'My location',loading:'Loading',wait:"Hang on, I'm checking the sky.",next:'Next 24 hours',week:'This week',src:'Weather data from',net:'Needs an internet connection.',
+  more:'Say something else',sun:'Daylight',rise:'Sunrise',set:'Sunset',daylen:'Day length',longer:n=>`Tomorrow ${n} min longer`,shorter:n=>`Tomorrow ${n} min shorter`,same:'Tomorrow about the same',polar:"Polar night: the sun doesn't rise today",midsun:"Midnight sun: the sun doesn't set today",now:'Now',today:'Today',sunny:'Sunny',feels:'Feels like',high:'High',low:'Low',wind:'Wind',hum:'Humidity',rainc:'Rain chance',finding:'Finding where you are…',checking:'Checking the sky…',fail:"Couldn't reach the weather service.",retry:'Try again',none:'No places found',sfail:'Search failed, try again',here:'Your location',scene:n=>`${n} dressed for the weather`,title:n=>`${n}'s weather`,
+  L:{clear:'Clear',partly:'Partly cloudy',cloudy:'Cloudy',fog:'Foggy',drizzle:'Drizzle',rain:'Rain',snow:'Snow',thunder:'Thunderstorm'},
+  W:{thunder:["Thunder! I'm under the bed. Stay in if you can, and take an umbrella if you can't.","That noise is NOT okay. I'll be behind the sofa until it stops.","Thunderstorm. Stay away from the windows, and don't make me go anywhere.","Boom. I'm not scared, I'm just sitting very flat on purpose.","Stay in, close the windows, and save me a warm spot under the blanket."],
+   rain:["It's raining. I'm not going out there. If you are, take the umbrella.","Wet outside. I'll watch the drops from the windowsill, thank you.","Rain again. Boots and an umbrella for you, a blanket for me.","I checked the door. Still raining. I'll check again in five minutes.","Puddle weather. Dry me off if I decide to go out anyway."],
+   drizzle:["Only drizzle, but wet paws are wet paws. A hood will do.","It's that annoying fine rain. Not worth an umbrella, but not nice either.","Tiny drops in the air. I'll go out later. Maybe. Probably not.","Drizzle. A good excuse to stay in and nap."],
+   snow:["Snow! Cold toes everywhere. Boots, hat and gloves for you.","Everything is white. I'll leave tiny footprints and come straight back in.","It's snowing. Brush off the car, and brush off me when I come in.","Snowflakes! I tried to catch one. It vanished. Rude.","Snow day. Warm socks for you, the radiator for me."],
+   fog:["I can't see the end of the garden. Go slowly out there.","Foggy. Perfect for sneaking up on things. Drive carefully.","The world went grey and soft. Wear a reflector if you go out.","Fog. Anything could be out there. I'll keep watch from the window."],
+   nightcloud:["Dark and cloudy. Perfect for curling up. Wake me for breakfast.","No stars tonight. I'm on your pillow, by the way.","Cloudy night. A few laps of the hallway first, then sleep.","Dark and grey. I'll be the warm lump at the foot of the bed."],
+   night:["Night time. I'm asleep, and you should be too.","Clear night, lots of stars. I counted three, then fell asleep.","The moon is out. I'm dreaming about breakfast.","Quiet night. Wake me at breakfast, not a minute later."],
+   hot:["Too hot to move. Drink water and find some shade, like me.","I've melted onto the cool floor. Please don't step on me.","Hot! Sunscreen for you, the bathroom tiles for me.","It's very warm. Fill my water bowl, and drink some yourself."],
+   clear:["Sunbeam weather. I'll be on the windowsill all day.","Sunny! I found the warmest spot in the flat and I'm not sharing.","The sun's out. Open a window so I can smell the birds.","Bright and clear. A perfect day for a long sunbath.","Lovely day. Go outside. I'll guard the sunny spot for you."],
+   partly:["Some sun, some cloud. I'll nap in whichever patch is warm.","The clouds keep stealing my sunbeam. I'm keeping an eye on them.","Half sunny, half not. Like me: half awake, half asleep.","A bit of everything today. Take a jacket, just in case."],
+   cloudy:["Grey and quiet. A good day for a long nap.","Cloudy. No sunbeams, so your lap will have to do.","Grey sky, nothing happening. Perfect. I'll sleep.","Overcast. A blanket day, if you ask me."],
+   deepfreeze:[" It's bitterly cold. Don't let me out, whatever I say."," Proper frost. Wool socks, two pairs."," Hard frost. Cover your nose."],
+   freeze:[" It's freezing, so wrap up warm."," Below zero. Mind the ice."," Frosty. Gloves on."],
+   chilly:[" It's chilly. Wear a scarf like mine."," A bit cold, so take a warm layer."," Nippy out. My scarf and I recommend a jacket."],
+   windy:[" Windy too, so hold on to your hat."," And it's windy. My whiskers are all over the place."," Strong wind as well. Don't let the door slam on my tail."],
+   later:[t=>` Rain looks likely around ${t}, so take an umbrella.`,t=>` It may rain from about ${t}. Umbrella in the bag.`,t=>` Rain is on its way around ${t}. Get home before it, like me.`]}},
+ fi:{search:'Hae kaupunkia',go:'Hae',geo:'Oma sijainti',loading:'Ladataan',wait:'Hetki, tarkistan taivaan.',next:'Seuraavat 24 tuntia',week:'Tämä viikko',src:'Säätiedot:',net:'Tarvitsee internetyhteyden.',
+  more:'Sano jotain muuta',sun:'Päivänvalo',rise:'Aurinko nousee',set:'Aurinko laskee',daylen:'Päivän pituus',longer:n=>`Huomenna ${n} min pidempi`,shorter:n=>`Huomenna ${n} min lyhyempi`,same:'Huomenna suunnilleen yhtä pitkä',polar:'Kaamos: aurinko ei nouse tänään',midsun:'Yötön yö: aurinko ei laske tänään',now:'Nyt',today:'Tänään',sunny:'Aurinkoista',feels:'Tuntuu kuin',high:'Ylin',low:'Alin',wind:'Tuuli',hum:'Kosteus',rainc:'Sateen todennäköisyys',finding:'Etsitään sijaintiasi…',checking:'Tarkistetaan taivasta…',fail:'Säätietoja ei saatu haettua.',retry:'Yritä uudelleen',none:'Paikkoja ei löytynyt',sfail:'Haku epäonnistui, yritä uudelleen',here:'Oma sijainti',scene:n=>`${n} pukeutuneena sään mukaan`,title:n=>`${n}${/[aeiouyäö]$/i.test(n)?'n':'in'} sää`,
+  L:{clear:'Selkeää',partly:'Puolipilvistä',cloudy:'Pilvistä',fog:'Sumua',drizzle:'Tihkusadetta',rain:'Sadetta',snow:'Lumisadetta',thunder:'Ukkosta'},
+  W:{thunder:['Ukkostaa! Olen sängyn alla. Pysy sisällä, jos voit, ja ota sateenvarjo, jos et voi.','Tuo jyrinä EI ole ok. Olen sohvan takana, kunnes se loppuu.','Ukkosmyrsky. Pysy kaukana ikkunoista, äläkä vie minua mihinkään.','Pum. En minä pelkää, istun vain tosi matalana ihan tahallani.','Pysy sisällä, sulje ikkunat ja säästä minulle lämmin kolo peiton alta.'],
+   rain:['Sataa. Minä en lähde ulos. Jos sinä lähdet, ota sateenvarjo.','Ulkona on märkää. Katselen pisaroita ikkunalaudalta, kiitos.','Taas sataa. Sinulle kumpparit ja sateenvarjo, minulle viltti.','Kävin katsomassa ovelta. Sataa yhä. Katson uudestaan viiden minuutin päästä.','Lätäkkösää. Kuivaa minut, jos päätän sittenkin mennä ulos.'],
+   drizzle:['Vain tihkua, mutta märät tassut ovat märät tassut. Huppu riittää.','Sitä ärsyttävää hienoa sadetta. Ei sateenvarjon arvoista, mutta ei kivaakaan.','Pieniä pisaroita ilmassa. Menen ulos myöhemmin. Ehkä. Tuskin.','Tihkuttaa. Hyvä syy jäädä sisälle päiväunille.'],
+   snow:['Lunta! Varpaita palelee. Sinulle saappaat, pipo ja hanskat.','Kaikki on valkoista. Jätän pienet tassunjäljet ja tulen heti takaisin sisään.','Sataa lunta. Harjaa auto, ja harjaa minutkin, kun tulen sisään.','Lumihiutaleita! Yritin napata yhden. Se katosi. Epäkohteliasta.','Lumipäivä. Sinulle villasukat, minulle patteri.'],
+   fog:['En näe pihan perälle asti. Kulje varovasti.','Sumuista. Täydellinen sää hiipimiseen. Aja varovasti.','Maailma muuttui harmaaksi ja pehmeäksi. Laita heijastin, jos lähdet ulos.','Sumua. Siellä voi olla mitä tahansa. Pidän vahtia ikkunasta.'],
+   nightcloud:['Pimeää ja pilvistä. Täydellinen hetki käpertyä. Herätä minut aamupalalle.','Ei tähtiä tänä yönä. Olen muuten sinun tyynylläsi.','Pilvinen yö. Ensin pari kierrosta eteisessä, sitten nukkumaan.','Pimeää ja harmaata. Olen se lämmin möykky sängyn jalkopäässä.'],
+   night:['On yö. Minä nukun, ja niin pitäisi sinunkin.','Selkeä yö ja paljon tähtiä. Laskin kolme ja nukahdin.','Kuu paistaa. Minä näen unta aamupalasta.','Hiljainen yö. Herätä minut aamupalalle, ei minuuttiakaan myöhemmin.'],
+   hot:['Liian kuuma liikkua. Juo vettä ja etsi varjoa, niin kuin minä.','Olen sulanut viileälle lattialle. Älä astu päälleni.','Kuuma! Sinulle aurinkorasvaa, minulle kylpyhuoneen laatat.','Tosi lämmin. Täytä vesikuppini, ja juo itsekin.'],
+   clear:['Auringonläikkäsää. Makoilen ikkunalaudalla koko päivän.','Aurinkoista! Löysin kodin lämpimimmän kohdan, enkä jaa sitä.','Aurinko paistaa. Avaa ikkuna, niin voin haistella lintuja.','Kirkasta ja selkeää. Täydellinen päivä pitkille aurinkokylvyille.','Ihana päivä. Mene ulos. Minä vahdin aurinkoläikkää sillä aikaa.'],
+   partly:['Vähän aurinkoa, vähän pilveä. Nukun siinä läikässä, joka on lämpimin.','Pilvet varastavat aurinkoläikkäni koko ajan. Pidän niitä silmällä.','Puoliksi aurinkoista, puoliksi ei. Niin kuin minä: puoliksi hereillä, puoliksi unessa.','Vähän kaikkea tänään. Ota takki mukaan varmuuden vuoksi.'],
+   cloudy:['Harmaata ja hiljaista. Hyvä päivä pitkille päiväunille.','Pilvistä. Ei aurinkoläikkiä, joten sinun sylisi saa kelvata.','Harmaa taivas, mitään ei tapahdu. Täydellistä. Nukun.','Pilvipoutaa. Vilttipäivä, jos minulta kysytään.'],
+   deepfreeze:[' Kova pakkanen. Älä päästä minua ulos, vaikka kuinka pyytäisin.',' Kunnon pakkanen. Villasukat, kahdet.',' Paukkupakkanen. Peitä nenäsi.'],
+   freeze:[' Pakkasta, joten pukeudu lämpimästi.',' Pakkasen puolella. Varo liukkaita kohtia.',' Pakkasta. Hanskat käteen.'],
+   chilly:[' Viileää. Laita kaulahuivi, niin kuin minulla.',' Vähän kylmä, joten ota lämmin kerros mukaan.',' Koleaa. Minä ja kaulahuivini suosittelemme takkia.'],
+   windy:[' Tuuleekin, joten pidä pipostasi kiinni.',' Ja tuulee. Viikseni ovat ihan sekaisin.',' Kova tuulikin. Älä anna oven paukahtaa hännälleni.'],
+   later:[t=>` Sade on todennäköinen noin klo ${t}, joten ota sateenvarjo.`,t=>` Noin klo ${t} alkaen voi sataa. Sateenvarjo laukkuun.`,t=>` Sade on tulossa noin klo ${t}. Ehdi kotiin ennen sitä, niin kuin minä.`]}}};
+let lang=store.get('lang','fi');
+const tx=()=>TX[lang];
+const hm=t=>lang==='fi'?t.replace(':','.').replace(/^0(?=\d)/,''):t;
+const cat={name:'Ellu',eye:'#c4b84a'};
+let unit=store.get('unit','C');
+let place=store.get('place',null);
+if(place&&place.name==='London'&&!store.get('v3p',false)){place=null;store.set('v3p',true)}
+let wx=null;
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16),m=f<0?0:255,a=Math.abs(f);const ch=x=>Math.round(x+(m-x)*a);return '#'+((1<<24)|(ch(n>>16)<<16)|(ch(n>>8&255)<<8)|ch(n&255)).toString(16).slice(1)};
+const T=c=>Math.round(unit==='C'?c:c*9/5+32);
+const deg=c=>T(c)+'°';
+const spd=k=>unit==='F'?Math.round(k*.621)+' mph':lang==='fi'?Math.round(k/3.6)+' m/s':Math.round(k)+' km/h';
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+
+function kindOf(c){if(c<=1)return'clear';if(c===2)return'partly';if(c===3)return'cloudy';if(c===45||c===48)return'fog';if(c>=51&&c<=57)return'drizzle';if((c>=61&&c<=67)||(c>=80&&c<=82))return'rain';if((c>=71&&c<=77)||c===85||c===86)return'snow';if(c>=95)return'thunder';return'cloudy'}
+const wet=k=>k==='drizzle'||k==='rain'||k==='thunder';
+
+function mood(kind,day,t,wind){
+  return{umbrella:wet(kind),scarf:t<8||kind==='snow',beanie:t<1||kind==='snow',shades:(kind==='clear'||kind==='partly')&&day&&t>=20,
+    sleep:!day&&!wet(kind)&&kind!=='snow'&&kind!=='fog',scared:kind==='thunder',squint:kind==='fog',windy:wind>=30,hot:t>=28}
+}
+
+function catSVG(m){
+  // Ellu: black calico with ginger patches, white blaze, bib and paws, ginger band and white tip on the tail
+  const BK='#221e21',GN='#c8742f',WH='#f8f5ef',dk=shade(BK,-.4),eye=cat.eye;
+  let s='';
+  const tail=m.windy?'M45,-14 C110,-22 160,-44 205,-34':'M45,-14 C115,-10 125,-95 88,-128',w=m.scared?28:17,e=m.windy?[205,-34]:[88,-128];
+  s+=`<path d="${tail}" fill="none" stroke="${BK}" stroke-width="${w}" stroke-linecap="round"/><path d="${tail}" fill="none" stroke="${GN}" stroke-width="${w}" stroke-dasharray="0 58 30 600"/><circle cx="${e[0]}" cy="${e[1]}" r="${w/2+2}" fill="${WH}"/>`;
+  const ears=m.scared?[[-56,-165,-74,-200,-28,-190],[56,-165,74,-200,28,-190]]:[[-52,-168,-44,-224,-12,-196],[52,-168,44,-224,12,-196]];
+  ears.forEach(e=>{s+=`<polygon points="${e.join(',')}" fill="${BK}"/><polygon points="${e[0]*.85},${e[1]-8} ${e[2]*.93},${e[3]+12} ${e[4]*1.5},${e[5]+2}" fill="#9c6a72"/>`});
+  s+=`<g clip-path="url(#catclip)"><rect x="-120" y="-260" width="240" height="280" fill="${BK}"/>`;
+  s+=`<g fill="${GN}"><ellipse cx="30" cy="-152" rx="30" ry="25"/><ellipse cx="-42" cy="-128" rx="22" ry="16"/><ellipse cx="-44" cy="-58" rx="24" ry="46" transform="rotate(12 -44 -58)"/><ellipse cx="54" cy="-28" rx="20" ry="30"/></g><g stroke="#a65a22" stroke-width="4" stroke-linecap="round" fill="none" opacity=".7"><path d="M-62,-80 q8,4 16,0M-64,-60 q8,4 16,0M-62,-40 q8,4 16,0M44,-168 q6,6 4,14M54,-162 q4,6 2,12"/></g><path d="M-5,-201 C-2,-185 -10,-165 -14,-150 C-22,-140 -34,-132 -30,-118 C-20,-104 20,-104 30,-118 C34,-132 22,-140 14,-150 C10,-165 2,-185 5,-201Z" fill="${WH}"/><path d="M-30,-112 C-36,-90 -30,-60 -22,-40 C-16,-20 -14,0 0,4 C14,0 16,-20 22,-40 C30,-60 36,-90 30,-112Z" fill="${WH}"/>`;
+  s+=`<ellipse cx="0" cy="-129" rx="23" ry="15" fill="${WH}"/><ellipse cx="34" cy="-60" rx="44" ry="70" fill="#000" opacity=".1"/></g>`;
+  [-26,26].forEach(x=>{s+=`<ellipse cx="${x}" cy="-4" rx="19" ry="11" fill="${WH}" stroke="${dk}" stroke-opacity=".25"/>`});
+  [-21,21].forEach(x=>{
+    if(m.sleep)s+=`<path d="M${x-9},-154 Q${x},-146 ${x+9},-154" stroke="${x<0?'#cfc6b6':dk}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+    else if(m.squint)s+=`<ellipse cx="${x}" cy="-155" rx="10" ry="4" fill="${eye}"/><rect x="${x-1.5}" y="-159" width="3" height="8" fill="#111"/>`;
+    else if(m.scared)s+=`<ellipse cx="${x}" cy="-155" rx="12" ry="13" fill="${eye}"/><circle cx="${x}" cy="-155" r="9" fill="#111"/><circle cx="${x+4}" cy="-159" r="3" fill="#fff"/>`;
+    else s+=`<ellipse cx="${x}" cy="-155" rx="10" ry="12" fill="${eye}"/><ellipse cx="${x}" cy="-155" rx="3.5" ry="10" fill="#111"/><circle cx="${x+3}" cy="-160" r="2.6" fill="#fff"/>`;
+  });
+  s+=`<path d="M-6,-137 L6,-137 L0,-130Z" fill="#e57d8a"/><path d="M0,-130 Q-5,-123 -10,-127M0,-130 Q5,-123 10,-127" stroke="#8a5c60" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  if(m.hot)s+=`<ellipse cx="0" cy="-121" rx="4.5" ry="5.5" fill="#f06d86"/><path d="M52,-190 q6,10 0,14 q-6,-4 0,-14z" fill="#8fd3ff"/>`;
+  s+=`<g stroke="rgba(255,255,255,.75)" stroke-width="1.6" stroke-linecap="round"><path d="M-24,-132 L-66,-140M-24,-128 L-66,-126M24,-132 L66,-140M24,-128 L66,-126"/></g>`;
+  if(m.shades)s+=`<g fill="#16161d"><rect x="-39" y="-166" width="33" height="21" rx="9"/><rect x="6" y="-166" width="33" height="21" rx="9"/><rect x="-8" y="-161" width="16" height="4"/></g><path d="M-33,-160 L-25,-152M12,-160 L20,-152" stroke="#fff" stroke-opacity=".5" stroke-width="2.5"/>`;
+  if(m.scarf){s+=`<rect x="-47" y="-113" width="94" height="20" rx="10" fill="#d8344a"/><path d="M-30,-113 v20M-10,-113 v20M10,-113 v20M30,-113 v20" stroke="#f4e9d8" stroke-width="4" opacity=".7"/>`;
+    s+=m.windy?`<path d="M30,-104 L82,-114 L86,-96 L34,-90Z" fill="#d8344a"/>`:`<rect x="14" y="-100" width="20" height="58" rx="6" fill="#d8344a" transform="rotate(-8 24 -100)"/><rect x="14" y="-62" width="20" height="5" fill="#f4e9d8" opacity=".8" transform="rotate(-8 24 -100)"/>`}
+  if(m.beanie)s+=`<path d="M-55,-176 C-52,-236 52,-236 55,-176Z" fill="#2f6fd6"/><path d="M-30,-205 C-20,-222 20,-222 30,-205" stroke="#fff" stroke-opacity=".18" stroke-width="6" fill="none"/><rect x="-59" y="-188" width="118" height="20" rx="10" fill="#1f56b3"/><circle cx="0" cy="-230" r="14" fill="#f4f1ea"/>`;
+  if(m.umbrella)s+=`<path d="M34,-34 L34,-262" stroke="#3b3b46" stroke-width="5"/><path d="M34,-34 q0,15 -13,12" stroke="#3b3b46" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-86,-258 Q34,-372 154,-258 Q124,-272 94,-258 Q64,-272 34,-258 Q4,-272 -26,-258 Q-56,-272 -86,-258Z" fill="#ff5a4a"/><path d="M34,-315 Q4,-300 -26,-258 Q4,-272 34,-258Z" fill="#fff" opacity=".18"/><circle cx="34" cy="-318" r="5" fill="#3b3b46"/><ellipse cx="34" cy="-62" rx="13" ry="11" fill="${WH}" stroke="${dk}" stroke-opacity=".25"/>`;
+  if(m.sleep)s+=`<text x="62" y="-198" font-family="Fredoka,sans-serif" font-size="26" font-weight="600" fill="#fff" opacity=".85">z</text><text x="84" y="-226" font-family="Fredoka,sans-serif" font-size="34" font-weight="600" fill="#fff" opacity=".85">z</text>`;
+  return s;
+}
+
+const SKYD={clear:['#3d9bff','#bfe5ff'],partly:['#5fa8ea','#d2ebfb'],cloudy:['#8796a8','#cdd5de'],fog:['#a9b2ba','#e2e5e8'],drizzle:['#71839a','#b5c1cd'],rain:['#55667b','#97a6b5'],snow:['#9db2c8','#e8eef4'],thunder:['#2c3144','#5a6079']};
+const SKYN={clear:['#0b1433','#2a3d78'],partly:['#0f1a3a','#33457a'],cloudy:['#1c2230','#3a4352'],fog:['#2a2f38','#4a515c'],drizzle:['#161c28','#33405a'],rain:['#141a26','#2e3a52'],snow:['#1c2740','#4a5d80'],thunder:['#0e1018','#2c3044']};
+const CLOUDS={clear:0,partly:3,cloudy:7,fog:3,drizzle:6,rain:8,snow:6,thunder:8};
+const CF={clear:'#fff',partly:'#fff',cloudy:'#eef1f5',fog:'#f1f3f5',drizzle:'#c7d0da',rain:'#8a96a6',snow:'#eef2f7',thunder:'#4a5068'};
+
+function paint(kind,day,m){
+  seed=11;
+  const sky=(day?SKYD:SKYN)[kind],snowy=kind==='snow';
+  const g=snowy?(day?['#dfe8f1','#f6f9fc']:['#8ea0b8','#b5c3d6']):day?(wet(kind)?['#6fae5c','#4b8f3e']:['#8fcf6e','#5fae4b']):['#2a4a35','#1f3a29'];
+  let s=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
+  <clipPath id="catclip"><ellipse cx="0" cy="-60" rx="60" ry="66"/><ellipse cx="0" cy="-150" rx="58" ry="50"/></clipPath>
+  <g id="cloud"><circle cx="0" cy="0" r="34"/><circle cx="40" cy="-22" r="44"/><circle cx="84" cy="-4" r="36"/><circle cx="114" cy="10" r="24"/><rect x="-14" y="0" width="140" height="34" rx="17"/></g></defs>
+  <rect width="1600" height="500" fill="url(#sky)"/>`;
+  if(!day&&(kind==='clear'||kind==='partly'))for(let i=0;i<70;i++)s+=`<circle cx="${(rnd()*1600).toFixed(0)}" cy="${(rnd()*300).toFixed(0)}" r="${(rnd()*1.6+.6).toFixed(1)}" fill="#fff" opacity="${(rnd()*.6+.3).toFixed(2)}"/>`;
+  if(kind==='clear'||kind==='partly'){
+    if(day){let r='';for(let i=0;i<12;i++)r+=`<rect x="-4" y="-92" width="8" height="24" rx="4" transform="rotate(${i*30})"/>`;s+=`<g transform="translate(940,110)"><g fill="#ffd23f" opacity=".8">${r}</g><circle r="54" fill="#ffc21a"/><circle r="42" fill="#ffe27a"/></g>`}
+    else s+=`<g transform="translate(940,100)"><circle r="40" fill="#f3efd2"/><circle cx="-12" cy="-8" r="8" fill="#ddd8b8"/><circle cx="14" cy="10" r="6" fill="#ddd8b8"/><circle cx="6" cy="-18" r="4" fill="#ddd8b8"/></g>`;
+  }
+  const cf=day?CF[kind]:shade(CF[kind],-.62);
+  let cl='';for(let i=0;i<CLOUDS[kind];i++){const x=(i+.3+rnd()*.5)*1600/CLOUDS[kind]-60,y=50+rnd()*(wet(kind)?70:130),k=(.7+rnd()*.6).toFixed(2);cl+=`<use href="#cloud" transform="translate(${x.toFixed(0)},${y.toFixed(0)}) scale(${k})" opacity="${wet(kind)||kind==='cloudy'?1:.92}"/>`}
+  s+=`<g class="drift" fill="${cf}">${cl}</g>`;
+  if(kind==='thunder')s+=`<path class="bolt" d="M640,150 L605,230 L630,230 L606,310 L676,206 L648,206 L670,150Z" fill="#fff38a"/>`;
+  s+=`<path d="M0,395 Q260,340 560,380 T1100,368 T1600,372 V500 H0Z" fill="${g[0]}"/><path d="M0,438 Q300,410 800,432 T1600,428 V500 H0Z" fill="${g[1]}"/>`;
+  if(wet(kind))s+=`<ellipse cx="560" cy="468" rx="70" ry="8" fill="#9fc2e0" opacity=".55"/><ellipse cx="1060" cy="474" rx="50" ry="6" fill="#9fc2e0" opacity=".55"/>`;
+  s+=`<ellipse cx="800" cy="448" rx="${m.umbrella?120:82}" ry="10" fill="#000" opacity=".16"/><g transform="translate(800,446)">${catSVG(m)}</g>`;
+  if(wet(kind)){const n={drizzle:45,rain:110,thunder:130}[kind],len=kind==='drizzle'?10:20;for(let i=0;i<n;i++){const x=(rnd()*1700).toFixed(0),y=(rnd()*500).toFixed(0);s+=`<line class="drop" x1="${x}" y1="${y}" x2="${x-6}" y2="${+y+len}" stroke="#e1ecf8" stroke-width="2" stroke-linecap="round" opacity=".7" style="animation-duration:${(.6+rnd()*.4).toFixed(2)}s;animation-delay:-${(rnd()*2).toFixed(2)}s"/>`}}
+  if(snowy)for(let i=0;i<120;i++)s+=`<circle class="flake" cx="${(rnd()*1600).toFixed(0)}" cy="${(rnd()*500).toFixed(0)}" r="${(rnd()*3+2).toFixed(1)}" fill="#fff" opacity=".9" style="animation-duration:${(6+rnd()*5).toFixed(1)}s;animation-delay:-${(rnd()*10).toFixed(1)}s"/>`;
+  if(kind==='fog')for(let i=0;i<5;i++)s+=`<rect class="drift" x="${(rnd()*600-300).toFixed(0)}" y="${150+i*60}" width="${(1400+rnd()*600).toFixed(0)}" height="${30+rnd()*30|0}" rx="25" fill="#fff" opacity=".45"/>`;
+  $('#sc').innerHTML=s;
+}
+
+function ico(kind,day){
+  const cl=c=>`<path d="M8 25h16a5 5 0 0 0 0-10a7 7 0 0 0-13-2a5 5 0 0 0-3 12z" fill="${c}"/>`;
+  const sun=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffb81a"/>`,moon=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#aeb6d4"/>`;
+  const orb=(x,y,r)=>day?sun(x,y,r):moon(x,y,r);
+  const b={clear:orb(16,16,8),partly:orb(20,11,6)+cl('#b9c3cf'),cloudy:cl('#93a0b0'),
+    fog:'<path d="M6 12h20M4 18h24M8 24h16" stroke="#93a0b0" stroke-width="3" stroke-linecap="round"/>',
+    drizzle:cl('#8c99aa')+'<path d="M12 28l-1 2M20 28l-1 2" stroke="#3d8fe0" stroke-width="2.5" stroke-linecap="round"/>',
+    rain:cl('#7a879a')+'<path d="M11 27l-2 4M17 27l-2 4M23 27l-2 4" stroke="#3d8fe0" stroke-width="2.5" stroke-linecap="round"/>',
+    snow:cl('#a7b4c4')+'<circle cx="11" cy="29" r="1.8" fill="#7fb4e6"/><circle cx="17" cy="30" r="1.8" fill="#7fb4e6"/><circle cx="23" cy="29" r="1.8" fill="#7fb4e6"/>',
+    thunder:cl('#5a6278')+'<path d="M17 22l-4 6h4l-2 4 6-7h-4l2-3z" fill="#f5c400"/>'}[kind];
+  return `<svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">${b}</svg>`;
+}
+
+let talk=0,said=null;
+const hsh=x=>{let h=7;for(const c of x)h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+// same line all hour (and in both languages), a new one each hour or when asked
+const pick=(arr,key)=>{const d=new Date();return arr[(hsh(key+d.toDateString()+d.getHours())+talk)%arr.length]};
+function words(kind,day,t,wind,later){
+  const w=tx().W;let k;
+  if(['thunder','rain','drizzle','snow','fog'].includes(kind))k=kind;
+  else if(!day)k=kind==='cloudy'?'nightcloud':'night';
+  else if(t>=28)k='hot';
+  else k=kind;
+  let a=pick(w[k],k);
+  if(t<-15)a+=pick(w.deepfreeze,'df');
+  else if(kind!=='snow'){if(t<1)a+=pick(w.freeze,'fr');else if(t<8)a+=pick(w.chilly,'ch');}
+  if(wind>=30)a+=pick(w.windy,'wi');
+  if(later)a+=pick(w.later,'la')(hm(later));
+  return a;
+}
+
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.querySelectorAll('[data-t]').forEach(e=>{e.textContent=tx()[e.dataset.t]});
+  document.querySelectorAll('[data-tp]').forEach(e=>{e.placeholder=tx()[e.dataset.tp];e.setAttribute('aria-label',tx()[e.dataset.tp])});
+  $('#lFI').setAttribute('aria-pressed',lang==='fi');$('#lEN').setAttribute('aria-pressed',lang==='en');
+}
+
+function status(msg,retry){const el=$('#status');el.textContent=msg;if(retry){const b=document.createElement('button');b.type='button';b.textContent=tx().retry;b.onclick=load;el.append(b)}}
+
+// clock time at the forecast location, as "YYYY-MM-DDTHH:MM"
+const locNow=()=>new Date(Date.now()+(wx.utc_offset_seconds||0)*1000).toISOString().slice(0,16);
+const SUNI=`<svg viewBox="-20 -20 40 40"><g fill="#ffc21a" stroke="#10131c" stroke-width="2">${[0,45,90,135,180,225,270,315].map(d=>`<rect x="-2.5" y="-19" width="5" height="8" rx="2.5" transform="rotate(${d})"/>`).join('')}<circle r="9.5"/></g></svg>`;
+const MOONI='<svg viewBox="-20 -20 40 40"><path d="M5,-12 A13,13 0 1 0 5,12 A20,20 0 0 1 5,-12Z" transform="translate(4 0) scale(1.25)" fill="#f3efd2" stroke="#10131c" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+function sunPart(){
+  const D=wx.daily,X=tx(),mins=t=>+t.slice(11,13)*60+ +t.slice(14,16);
+  const dur=D.daylight_duration[0],tot=Math.round(dur/60),nx=D.daylight_duration[1],lt=locNow(),nw=mins(lt);
+  let txt=`${X.daylen} <b>${Math.floor(tot/60)} h ${tot%60} min</b>`,bar='',sunUp;
+  if(dur<60){$('#rise').textContent=$('#set').textContent='–';txt=esc(X.polar);sunUp=false}
+  else if(dur>86340){$('#rise').textContent=$('#set').textContent='–';txt=esc(X.midsun);bar='<i style="left:0;right:0"></i>';sunUp=true}
+  else{
+    const a=mins(D.sunrise[0]),b=mins(D.sunset[0]);sunUp=a<=nw&&nw<b;
+    $('#rise').textContent=hm(D.sunrise[0].slice(11,16));$('#set').textContent=hm(D.sunset[0].slice(11,16));
+    // day with a twilight fade (about 50 min) on both sides
+    const F=50,P=x=>(Math.min(Math.max(x,0),1440)/14.4).toFixed(2)+'%';
+    bar=`<i style="left:0;right:0;background:linear-gradient(90deg,transparent ${P(a-F)},rgb(122 79 138/.55) ${P(a-F/2)},#f39c5a ${P(a)},#ffd86b ${P((a+b)/2)},#f39c5a ${P(b)},rgb(122 79 138/.55) ${P(b+F/2)},transparent ${P(b+F)})"></i>`;
+    if(nw>a-F&&nw<b+F)bar+=`<i class="veil" style="left:${P(a-F)};width:calc(${P(nw)} - ${P(a-F)})"></i>`;
+    if(nx!=null){const df=Math.round((nx-dur)/60);txt+='<br>'+esc(df>0?X.longer(df):df<0?X.shorter(-df):X.same)}
+  }
+  $('#len').innerHTML=txt;$('#dl').innerHTML=bar;
+  const pc=nw/14.4,m=$('#nowm'),sp=$('#nowt');
+  m.style.left=pc+'%';m.className='nowm '+(sunUp?'day':'night');$('#nowi').innerHTML=sunUp?SUNI:MOONI;
+  sp.textContent=`${X.now} ${hm(lt.slice(11,16))}`;
+  sp.style.transform=pc<8?'translateX(-14px)':pc>92?'translateX(calc(-100% + 14px))':'translateX(-50%)';
+}
+function render(){
+  const nm=cat.name||'Ellu';
+  $('#title').textContent=document.title=tx().title(nm);
+  $('#who').textContent=nm;
+  $('#sc').setAttribute('aria-label',tx().scene(nm));
+  $('#uC').setAttribute('aria-pressed',unit==='C');$('#uF').setAttribute('aria-pressed',unit==='F');
+  if(!wx){paint('partly',true,mood('partly',true,16,8));return}
+  const c=wx.current,kind=kindOf(c.weather_code),day=!!c.is_day,H=wx.hourly,D=wx.daily;
+  paint(kind,day,mood(kind,day,c.temperature_2m,c.wind_speed_10m));
+  $('#temp').textContent=deg(c.temperature_2m);
+  $('#cond').textContent=kind==='clear'&&day?tx().sunny:tx().L[kind];
+  $('#place').textContent=(place.here?tx().here:place.name)+(place.country?', '+place.country:'');
+  let i0=H.time.findIndex(t=>t.slice(0,13)>=c.time.slice(0,13));if(i0<0)i0=0;
+  let later='';
+  if(!wet(kind)&&kind!=='snow')for(let i=i0+1;i<i0+12&&i<H.time.length;i++)if(H.precipitation_probability[i]>=50||wet(kindOf(H.weather_code[i]))){later=H.time[i].slice(11,16);break}
+  said=[kind,day,c.temperature_2m,c.wind_speed_10m,later];$('#say').textContent=words(...said);
+  const X=tx(),st=[[X.feels,deg(c.apparent_temperature)],[X.high,deg(D.temperature_2m_max[0])],[X.low,deg(D.temperature_2m_min[0])],[X.wind,spd(c.wind_speed_10m)],[X.hum,c.relative_humidity_2m+'%'],[X.rainc,(D.precipitation_probability_max[0]??0)+'%']];
+  $('#stats').innerHTML=st.map(([k,v])=>`<span>${k} <b>${esc(v)}</b></span>`).join('');
+  $('#hours').innerHTML=H.time.slice(i0,i0+24).map((t,j)=>{const i=i0+j,p=H.precipitation_probability[i];return`<div class="h"><div class="t">${j?esc(hm(t.slice(11,16))):X.now}</div>${ico(kindOf(H.weather_code[i]),!!H.is_day[i])}<div class="v">${deg(j?H.temperature_2m[i]:c.temperature_2m)}</div><div class="p">${p>=20?esc(p+'%'):''}</div></div>`}).join('');
+  const lo=Math.min(...D.temperature_2m_min),hi=Math.max(...D.temperature_2m_max),span=Math.max(hi-lo,1);
+  sunPart();
+  $('#days').innerHTML=D.time.map((t,i)=>{const[y,mo,d]=t.split('-').map(Number),name=i?new Date(y,mo-1,d).toLocaleDateString(lang==='fi'?'fi-FI':'en-GB',{weekday:'short'}):X.today,a=D.temperature_2m_min[i],b=D.temperature_2m_max[i],p=D.precipitation_probability_max[i]??0;
+    return`<div class="d"><span class="n">${esc(name)}</span>${ico(kindOf(D.weather_code[i]),true)}<span class="p">${p>=20?esc(p+'%'):''}</span><span class="lo">${deg(a)}</span><div class="bar"><i style="left:${(a-lo)/span*100}%;right:${(hi-b)/span*100}%"></i></div><span class="hi">${deg(b)}</span></div>`}).join('');
+}
+
+function locate(){return new Promise(res=>{const fb={name:'Helsinki',country:'Suomi',lat:60.1699,lon:24.9384};
+  if(!navigator.geolocation)return res(fb);
+  try{navigator.geolocation.getCurrentPosition(p=>res({name:'',here:true,country:'',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3)}),()=>res(fb),{timeout:8000,maximumAge:6e5})}catch(e){res(fb)}})}
+
+async function load(){
+  if(!place){status(tx().finding);place=await locate();store.set('place',place)}
+  status(tx().checking);
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${place.lat}&longitude=${place.lon}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset,daylight_duration&timezone=auto&forecast_days=7`;
+  try{const r=await fetch(u);if(!r.ok)throw new Error(r.status);wx=await r.json();status('');render()}
+  catch(e){status(tx().fail,true)}
+}
+
+$('#sf').addEventListener('submit',async e=>{e.preventDefault();const q=$('#q').value.trim();if(!q)return;const ul=$('#results');
+  try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=${lang}&format=json`);const j=await r.json();const list=j.results||[];
+    ul.innerHTML=list.length?list.map((p,i)=>`<li><button type="button" data-i="${i}">${esc(p.name)} <small>${esc([p.admin1,p.country].filter(Boolean).join(', '))}</small></button></li>`).join(''):`<li><button type="button" disabled>${tx().none}</button></li>`;
+    ul.onclick=ev=>{const b=ev.target.closest('button[data-i]');if(!b)return;const p=list[+b.dataset.i];place={name:p.name,country:p.country||'',lat:p.latitude,lon:p.longitude};store.set('place',place);ul.innerHTML='';$('#q').value='';load()};
+  }catch(err){ul.innerHTML=`<li><button type="button" disabled>${tx().sfail}</button></li>`}
+});
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))$('#results').innerHTML=''});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#results').innerHTML=''});
+$('#geo').onclick=()=>{place=null;load()};
+$('#uC').onclick=()=>{unit='C';store.set('unit',unit);render()};
+$('#lFI').onclick=()=>{lang='fi';store.set('lang',lang);applyLang();render()};
+$('#lEN').onclick=()=>{lang='en';store.set('lang',lang);applyLang();render()};
+$('#uF').onclick=()=>{unit='F';store.set('unit',unit);render()};
+
+const another=()=>{if(!said)return;talk++;$('#say').textContent=words(...said)};
+$('#more').onclick=another;
+$('.scene').addEventListener('click',another);
+applyLang();render();load();
+setInterval(()=>{if(wx)load()},15*60*1000);
+setInterval(()=>{if(wx)sunPart()},60*1000);
+}
+</script>
+</body>
+</html>
