@@ -200,8 +200,11 @@ const tx=()=>TX[lang];
 const hm=t=>lang==='fi'?t.replace(':','.').replace(/^0(?=\d)/,''):t;
 const cat={name:'Ellu',eye:'#c4b84a'};
 let unit=store.get('unit','C');
+const HOME={name:'Nokia',country:'Suomi',lat:61.4667,lon:23.5};
 let place=store.get('place',null);
-if(place&&place.name==='London'&&!store.get('v3p',false)){place=null;store.set('v3p',true)}
+// start in Nokia; earlier versions fell back to London or Helsinki
+if(!place||(!store.get('v4p',false)&&['London','Helsinki'].includes(place.name))){place=HOME;store.set('place',place)}
+store.set('v4p',true);
 let wx=null;
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -370,7 +373,7 @@ function render(){
     return`<div class="d"><span class="n">${esc(name)}</span>${ico(kindOf(D.weather_code[i]),true)}<span class="p">${p>=20?esc(p+'%'):''}</span><span class="lo">${deg(a)}</span><div class="bar"><i style="left:${(a-lo)/span*100}%;right:${(hi-b)/span*100}%"></i></div><span class="hi">${deg(b)}</span></div>`}).join('');
 }
 
-function locate(){return new Promise(res=>{const fb={name:'Helsinki',country:'Suomi',lat:60.1699,lon:24.9384};
+function locate(){return new Promise(res=>{const fb=HOME;
   if(!navigator.geolocation)return res(fb);
   try{navigator.geolocation.getCurrentPosition(p=>res({name:'',here:true,country:'',lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3)}),()=>res(fb),{timeout:8000,maximumAge:6e5})}catch(e){res(fb)}})}
 
