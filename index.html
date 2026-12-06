@@ -55,9 +55,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .more{min-height:44px;padding:0 4px;border:0;background:none;color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:4px;cursor:pointer}
 .more:hover{color:var(--acc)}
 .scene{cursor:pointer}
-.stats{display:flex;flex-wrap:wrap;gap:4px 20px;color:var(--mut);margin-top:12px}
-.stats span{white-space:nowrap}
-.stats b{color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;max-width:520px}
+.st{background:var(--card);border-radius:14px;padding:8px 12px}
+.st span{display:block;font-size:13px;font-weight:700;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st b{display:block;font-family:Fredoka,Nunito,sans-serif;font-size:21px;font-weight:600;line-height:1.2;white-space:nowrap}
+@media(min-width:1000px){.stats{grid-template-columns:repeat(6,minmax(0,1fr));max-width:none}}
 .scene{position:relative;height:clamp(300px,48vh,480px);overflow:hidden}
 .scene>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 #status{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:rgb(16 19 28/.82);color:#fff;padding:8px 16px;border-radius:999px;font-weight:700;display:flex;gap:10px;align-items:center;max-width:calc(100% - 32px)}
@@ -179,7 +181,7 @@ const TX={
    windy:[" Windy too, so hold on to your hat."," And it's windy. My whiskers are all over the place."," Strong wind as well. Don't let the door slam on my tail."],
    later:[t=>` Rain looks likely around ${t}, so take an umbrella.`,t=>` It may rain from about ${t}. Umbrella in the bag.`,t=>` Rain is on its way around ${t}. Get home before it, like me.`]}},
  fi:{search:'Hae kaupunkia',go:'Hae',geo:'Oma sijainti',loading:'Ladataan',wait:'Hetki, tarkistan taivaan.',next:'Seuraavat 24 tuntia',week:'Tämä viikko',src:'Säätiedot:',net:'Tarvitsee internetyhteyden.',
-  more:'Sano jotain muuta',menu:'Asetukset',sun:'Päivänvalo',rise:'Aurinko nousee',set:'Aurinko laskee',daylen:'Päivän pituus',longer:n=>`Huomenna ${n} min pidempi`,shorter:n=>`Huomenna ${n} min lyhyempi`,same:'Huomenna suunnilleen yhtä pitkä',polar:'Kaamos: aurinko ei nouse tänään',midsun:'Yötön yö: aurinko ei laske tänään',now:'Nyt',today:'Tänään',sunny:'Aurinkoista',feels:'Tuntuu kuin',high:'Ylin',low:'Alin',wind:'Tuuli',hum:'Kosteus',rainc:'Sateen todennäköisyys',finding:'Etsitään sijaintiasi…',checking:'Tarkistetaan taivasta…',fail:'Säätietoja ei saatu haettua.',retry:'Yritä uudelleen',none:'Paikkoja ei löytynyt',sfail:'Haku epäonnistui, yritä uudelleen',here:'Oma sijainti',scene:n=>`${n} pukeutuneena sään mukaan`,title:n=>`${n}${/[aeiouyäö]$/i.test(n)?'n':'in'} sää`,
+  more:'Sano jotain muuta',menu:'Asetukset',sun:'Päivänvalo',rise:'Aurinko nousee',set:'Aurinko laskee',daylen:'Päivän pituus',longer:n=>`Huomenna ${n} min pidempi`,shorter:n=>`Huomenna ${n} min lyhyempi`,same:'Huomenna suunnilleen yhtä pitkä',polar:'Kaamos: aurinko ei nouse tänään',midsun:'Yötön yö: aurinko ei laske tänään',now:'Nyt',today:'Tänään',sunny:'Aurinkoista',feels:'Tuntuu kuin',high:'Ylin',low:'Alin',wind:'Tuuli',hum:'Kosteus',rainc:'Saderiski',finding:'Etsitään sijaintiasi…',checking:'Tarkistetaan taivasta…',fail:'Säätietoja ei saatu haettua.',retry:'Yritä uudelleen',none:'Paikkoja ei löytynyt',sfail:'Haku epäonnistui, yritä uudelleen',here:'Oma sijainti',scene:n=>`${n} pukeutuneena sään mukaan`,title:n=>`${n}${/[aeiouyäö]$/i.test(n)?'n':'in'} sää`,
   L:{clear:'Selkeää',partly:'Puolipilvistä',cloudy:'Pilvistä',fog:'Sumua',drizzle:'Tihkusadetta',rain:'Sadetta',snow:'Lumisadetta',thunder:'Ukkosta'},
   W:{thunder:['Ukkostaa! Olen sängyn alla. Pysy sisällä, jos voit, ja ota sateenvarjo, jos et voi.','Tuo jyrinä EI ole ok. Olen sohvan takana, kunnes se loppuu.','Ukkosmyrsky. Pysy kaukana ikkunoista, äläkä vie minua mihinkään.','Pum. En minä pelkää, istun vain tosi matalana ihan tahallani.','Pysy sisällä, sulje ikkunat ja säästä minulle lämmin kolo peiton alta.'],
    rain:['Sataa. Minä en lähde ulos. Jos sinä lähdet, ota sateenvarjo.','Ulkona on märkää. Katselen pisaroita ikkunalaudalta, kiitos.','Taas sataa. Sinulle kumpparit ja sateenvarjo, minulle viltti.','Kävin katsomassa ovelta. Sataa yhä. Katson uudestaan viiden minuutin päästä.','Lätäkkösää. Kuivaa minut, jos päätän sittenkin mennä ulos.'],
@@ -368,7 +370,7 @@ function render(){
   if(!wet(kind)&&kind!=='snow')for(let i=i0+1;i<i0+12&&i<H.time.length;i++)if(H.precipitation_probability[i]>=50||wet(kindOf(H.weather_code[i]))){later=H.time[i].slice(11,16);break}
   said=[kind,day,c.temperature_2m,c.wind_speed_10m,later];$('#say').textContent=words(...said);
   const X=tx(),st=[[X.feels,deg(c.apparent_temperature)],[X.high,deg(D.temperature_2m_max[0])],[X.low,deg(D.temperature_2m_min[0])],[X.wind,spd(c.wind_speed_10m)],[X.hum,c.relative_humidity_2m+'%'],[X.rainc,(D.precipitation_probability_max[0]??0)+'%']];
-  $('#stats').innerHTML=st.map(([k,v])=>`<span>${k} <b>${esc(v)}</b></span>`).join('');
+  $('#stats').innerHTML=st.map(([k,v])=>`<div class="st"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
   $('#hours').innerHTML=H.time.slice(i0,i0+24).map((t,j)=>{const i=i0+j,p=H.precipitation_probability[i];return`<div class="h"><div class="t">${j?esc(hm(t.slice(11,16))):X.now}</div>${ico(kindOf(H.weather_code[i]),!!H.is_day[i])}<div class="v">${deg(j?H.temperature_2m[i]:c.temperature_2m)}</div><div class="p">${p>=20?esc(p+'%'):''}</div></div>`}).join('');
   const lo=Math.min(...D.temperature_2m_min),hi=Math.max(...D.temperature_2m_max),span=Math.max(hi-lo,1);
   sunPart();
